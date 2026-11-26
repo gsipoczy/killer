@@ -8,7 +8,7 @@ field1: |
   aaabbccc
   dee___fg
 field2: |
-  ee___fg
+  ee___fg_
   h_e_d_b_
   aaabbccc
   dee___fg
@@ -16,9 +16,3 @@ field2: |
   dee___fg
   h_e_d_b_
   aaabbccc
-  dee___fg
-  h_e_d_b_
-  aaabbccc
-  dee___fg
-field3: |
-  ...
