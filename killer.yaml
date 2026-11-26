@@ -1,18 +1,45 @@
-field1: |
-  aaabbccc
-  dee___fg
-  h_e_d_b_
-  aaabbccc
-  dee___fg
-  h_e_d_b_
-  aaabbccc
-  dee___fg
-field2: |
-  ee___fg_
-  h_e_d_b_
-  aaabbccc
-  dee___fg
-  aaabbccc
-  dee___fg
-  h_e_d_b_
-  aaabbccc
+location:
+  # b - bedroom
+  # l - living_room
+  # e - entry
+  # c - cellar
+  rooms: |
+    bbblllll
+    bbblllll
+    bbbbblll
+    bbbbblll
+    bbbbblll
+    eecccccc
+    eecccccc
+    eecccccc
+  # b - bed
+  # c - chair
+  # t - table
+  # m - mirror
+  # w - wine_rack
+  # d - door
+  objects: |
+    ______c_
+    _bb___tc
+    t_____tc
+    _bb___c_
+    ________
+    _m_w_w__
+    d_______
+    ___w_w__
+clues:
+  alfred:
+    - beside table
+    - north cecil 3
+    - in_room cellar
+  blair:
+    - alone
+    - on bed
+    - touching_wall
+  cecil: []   # Empty list (or omit the key/leave blank) when a person has no direct clues
+  diana:
+    - alone
+    - not_in_corner
+  zoe:
+    - victim
+    - not_in_room living_room

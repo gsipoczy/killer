@@ -2,13 +2,14 @@ pub mod mods;
 use std::process;
 
 use crate::mods::fileio::*;
+use crate::mods::globals::*;
 
 fn main() {
     println!("Input file: {:?}", input_file_path());
     println!("Loaded:\n");
 
-    let (table_size, table_map) = match load_data(input_file_path()) {
-        Ok((n, map)) => (n, map),
+    let (game_size, locations, clues) = match load_data(input_file_path()) {
+        Ok((n, loc, clu)) => (n, loc, clu),
         Err(err) => {
             // Prints the clean message defined by `#[error(...)]` in LoadError
             eprintln!("Error loading puzzle file: {err}");
@@ -16,5 +17,5 @@ fn main() {
         }
     };
 
-    print_tables(table_size, &table_map);
+    print_tables(game_size, &locations, &clues);
 }

@@ -2,6 +2,8 @@ use std::env;
 use std::path::PathBuf;
 use std::collections::HashMap;
 use crate::mods::globals::*;
+use crate::mods::general::*;
+use crate::mods::clue::*;
 use std::fs;
 
 pub fn app_base_dir() -> PathBuf {
@@ -16,32 +18,30 @@ pub fn input_file_path() -> PathBuf {
 
 /// Reads a YAML file and parses its keys into a HashMap of 24x24 char tables.
 /// Returns `Ok((n, map))` where `n` is the validated `n x n` dimension shared across all tables.
-pub fn load_data(path: PathBuf) -> Result<(usize, HashMap<String, Table>), LoadError> {
-    // 1. Read file contents
+/// Loads the YAML file and returns:
+/// `(n, location_tables, parsed_clues_by_person_initial)`
+pub fn load_data(
+    path: PathBuf,
+) -> Result<(usize, HashMap<String, Table>, HashMap<char, Vec<Clue>>), LoadError> {
     let content = fs::read_to_string(&path)?;
+    let raw: RawPuzzleFile = serde_yml::from_str(&content)?;
 
-    // 2. Deserialize YAML directly into a raw String -> String map.
-    // Note: serde_yml automatically rejects duplicate keys in the YAML file.
-    let raw_map: HashMap<String, String> = serde_yml::from_str(&content)?;
-
-    if raw_map.is_empty() {
-        return Err(LoadError::EmptyFile);
+    // 1. Parse `location` tables
+    if raw.location.is_empty() {
+        return Err(LoadError::EmptyLocation);
     }
 
-    let mut result_map = HashMap::with_capacity(raw_map.len());
+    let mut location_map = HashMap::with_capacity(raw.location.len());
     let mut expected_n: Option<usize> = None;
 
-    for (key, grid_str) in raw_map {
-        // Trim trailing newlines/whitespace introduced by YAML's block scalar `|`
+    for (key, grid_str) in raw.location {
         let lines: Vec<&str> = grid_str.trim().lines().collect();
         let n = lines.len();
 
-        // 3. Validate bounds: 2 <= n <= 24
         if !(MIN_SIZE..=MAX_SIZE).contains(&n) {
             return Err(LoadError::DimensionOutOfBounds { key, size: n });
         }
 
-        // 4. Ensure all tables in the file have the exact same `n`
         match expected_n {
             Some(prev_n) if prev_n != n => {
                 return Err(LoadError::InconsistentTableSizes {
@@ -54,15 +54,10 @@ pub fn load_data(path: PathBuf) -> Result<(usize, HashMap<String, Table>), LoadE
             _ => {}
         }
 
-        // Initialize the 24x24 array with a default placeholder character
         let mut table: Table = [['\0'; MAX_SIZE]; MAX_SIZE];
 
         for (row_idx, line) in lines.iter().enumerate() {
-            // Trim trailing carriage returns (\r) in case the file has Windows CRLF endings
             let clean_line = line.trim_end();
-            
-            // Note: Since valid chars are strictly ASCII ('a'..='z', '_'),
-            // checking `.chars().count()` guarantees character-accurate length.
             let col_count = clean_line.chars().count();
             if col_count != n {
                 return Err(LoadError::NonSquareRow {
@@ -74,7 +69,6 @@ pub fn load_data(path: PathBuf) -> Result<(usize, HashMap<String, Table>), LoadE
             }
 
             for (col_idx, ch) in clean_line.chars().enumerate() {
-                // 5. Validate allowed character set
                 if !matches!(ch, 'a'..='z' | '_') {
                     return Err(LoadError::InvalidCharacter {
                         key,
@@ -83,30 +77,60 @@ pub fn load_data(path: PathBuf) -> Result<(usize, HashMap<String, Table>), LoadE
                         ch,
                     });
                 }
-
                 table[row_idx][col_idx] = ch;
             }
         }
 
-        result_map.insert(key, table);
+        location_map.insert(key, table);
     }
 
-    // Safe to unwrap because we already verified `!raw_map.is_empty()`
-    Ok((expected_n.unwrap(), result_map))
-}
+    // 2. Parse `clues` section
+    let mut clues_map: HashMap<char, Vec<Clue>> = HashMap::with_capacity(raw.clues.len());
 
-pub fn print_tables(n: usize, tables: &HashMap<String, Table>) {
-    // Sort keys so the output order is deterministic every run
-    let mut keys: Vec<&String> = tables.keys().collect();
-    keys.sort();
+    for (person_name, maybe_clue_list) in raw.clues {
+        let initial = extract_initial(&person_name).ok_or_else(|| LoadError::InvalidPersonName {
+            name: person_name.clone(),
+        })?;
 
-    for key in keys {
-        println!("=== {} ({}x{}) ===", key, n, n);
-        let table = &tables[key];
-        for row in &table[..n] {
-            let line: String = row[..n].iter().collect();
-            println!("{line}");
+        if clues_map.contains_key(&initial) {
+            return Err(LoadError::DuplicatePersonInitial {
+                initial,
+                name: person_name,
+            });
         }
-        println!();
+
+        let mut parsed_clues = Vec::new();
+        if let Some(raw_clues) = maybe_clue_list {
+            for raw_clue in raw_clues {
+                let clue = parse_single_clue(&raw_clue).map_err(|reason| LoadError::InvalidClue {
+                    person: person_name.clone(),
+                    raw_clue: raw_clue.clone(),
+                    reason,
+                })?;
+                parsed_clues.push(clue);
+            }
+        }
+
+        clues_map.insert(initial, parsed_clues);
     }
+
+    // Validate that total people == n, and exactly 1 person is marked as Victim
+    if clues_map.len() != expected_n.unwrap() {
+        return Err(LoadError::InvalidPersonCount {
+            expected: expected_n.unwrap(),
+            actual: clues_map.len(),
+        });
+    }
+
+    let victim_count = clues_map
+        .values()
+        .filter(|clues| clues.contains(&Clue::Victim))
+        .count();
+
+    if victim_count != 1 {
+        return Err(LoadError::InvalidVictimCount { count: victim_count });
+    }
+
+
+    Ok((expected_n.unwrap(), location_map, clues_map))
 }
