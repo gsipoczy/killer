@@ -16,6 +16,10 @@ pub fn parse_single_clue(line: &str) -> Result<Clue, String> {
         let arg = tokens.get(1).ok_or("missing argument")?;
         extract_initial(arg).ok_or_else(|| format!("invalid name '{arg}'"))
     };
+    let get_arg1_char_object = || -> Result<char, String> {
+        let arg = tokens.get(1).ok_or("missing argument")?;
+        extract_object_initial(arg).ok_or_else(|| format!("invalid name '{arg}'"))
+    };
 
     // Helper closure to ensure no unexpected extra arguments were passed
     let expect_len = |expected: usize| -> Result<(), String> {
@@ -33,11 +37,15 @@ pub fn parse_single_clue(line: &str) -> Result<Clue, String> {
         }
         "on" => {
             expect_len(2)?;
-            Ok(Clue::On(get_arg1_char()?))
+            let obj = get_arg1_char_object()?;
+            if obj.is_ascii_uppercase() {
+                return Err(format!("cannot stand 'on' blocking object '{obj}' (must be lowercase)"));
+            }
+            Ok(Clue::On(obj))
         }
         "beside" => {
             expect_len(2)?;
-            Ok(Clue::Beside(get_arg1_char()?))
+            Ok(Clue::Beside(get_arg1_char_object()?))
         }
         "in_room" => {
             expect_len(2)?;

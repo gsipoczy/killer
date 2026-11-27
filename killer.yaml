@@ -20,13 +20,13 @@ location:
   # d - door
   objects: |
     ______c_
-    _bb___tc
-    t_____tc
+    _bb___Tc
+    T_____Tc
     _bb___c_
     ________
-    _m_w_w__
-    d_______
-    ___w_w__
+    _M_W_W__
+    W_______
+    ___W_W__
 clues:
   alfred:
     - beside table
@@ -39,7 +39,15 @@ clues:
   cecil: []   # Empty list (or omit the key/leave blank) when a person has no direct clues
   diana:
     - alone
+    - on table
     - not_in_corner
+  emil:
+    - east diana 4
+    - in_room entry
+  francy:
+    - beside mirror
+  gedeon:
+    - south blair
   zoe:
     - victim
     - not_in_room living_room

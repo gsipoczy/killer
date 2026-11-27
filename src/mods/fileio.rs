@@ -69,7 +69,7 @@ pub fn load_data(
             }
 
             for (col_idx, ch) in clean_line.chars().enumerate() {
-                if !matches!(ch, 'a'..='z' | '_') {
+                if !matches!(ch, 'a'..='z' | 'A'..='Z' | '_') {
                     return Err(LoadError::InvalidCharacter {
                         key,
                         row: row_idx,
@@ -77,7 +77,12 @@ pub fn load_data(
                         ch,
                     });
                 }
-                table[row_idx][col_idx] = ch;
+                // Preserve case ONLY for the "objects" table; normalize others to lowercase
+                table[row_idx][col_idx] = if key == "objects" {
+                    ch
+                } else {
+                    ch.to_ascii_lowercase()
+                };
             }
         }
 
