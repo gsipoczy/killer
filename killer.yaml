@@ -1,52 +1,71 @@
 location:
-  # b - bedroom
-  # l - living_room
-  # e - entry
-  # c - cellar
+  # c c-ourtyard
+  # d d-ormitory
+  # g g-reenhouse
+  # h great h-all
+  # p p-otions lab
+  # l c-l-assroom
+  # u d-u-ngeon corridoor
+  # y librar-y tower
   rooms: |
-    bbblllll
-    bbblllll
-    bbbbblll
-    bbbbblll
-    bbbbblll
-    eecccccc
-    eecccccc
-    eecccccc
-  # b - bed
-  # c - chair
-  # t - table
-  # m - mirror
-  # w - wine_rack
-  # d - door
+    dddgggcppp
+    ddddggccyy
+    ddddduuuyy
+    hhhhhuuuyy
+    hhhhhuuuyy
+    hhhhuuuuyy
+    lllluuuuyy
+    llllluuyyy
+    llllllyyyy
+    lllllyyyyy
+  # a armchair
+  # b bed
+  # C crystal ball
+  # F flag
+  # I broomstick rack
+  # K stack of books
+  # m mushroom chair
+  # O owl
+  # P plant
+  # R suit of armor
+  # S shelf
+  # t table
+  # U bubbling cauldron
+  # V vials rack
   objects: |
-    ______c_
-    _bb___Tc
-    T_____Tc
-    _bb___c_
-    ________
-    _M_W_W__
-    W_______
-    ___W_W__
+    _a__P___V_
+    b______I__
+    bF________
+    O___R__m__
+    _R_______C
+    _SS__R____
+    __F__mU_K_
+    __tK__U__t
+    __t_S_a__t
+    ____S_Oa__ 
 clues:
-  alfred:
-    - beside Table
-    - north cecil 3
-    - in_room cellar
-  blair:
-    - alone
-    - on bed
+  Alaric:
     - touching_wall
-  cecil: []   # Empty list (or omit the key/leave blank) when a person has no direct clues
-  diana:
-    - alone
-    - not_in_corner
-  emil:
-    - east diana 4
-    - in_room entry
-  francy:
-    - beside xmas_tree
-  gedeon:
-    - south blair
-  zoe:
+    - south Wren
+  Caspian:
+    - west Tibby 5
+    - north Morga 7
+    - north Griplock 5
+  Elowen:
+    - room_has K
+  Griplock:
+    - room_has O
+  Hagbert:
+    - west Griplock 2
+    - east Wren 7
+    - bottom
+  Morga:
+    - south Elowen 4
+  Rowena:
+    - on m
+  Tibby:
+    - room_has I
+  Wren:
+    - west Alaric
+  Quentin:
     - victim
-    - not_in_room living_room

@@ -1,4 +1,3 @@
-
 /// Extracts the lowercase first character if it is `'a'..='z'`.
 pub fn extract_initial(word: &str) -> Option<char> {
     word.trim()

@@ -1,10 +1,10 @@
-use std::env;
-use std::path::PathBuf;
-use std::collections::HashMap;
-use crate::mods::globals::*;
-use crate::mods::general::*;
 use crate::mods::clue::*;
+use crate::mods::general::*;
+use crate::mods::globals::*;
+use std::collections::HashMap;
+use std::env;
 use std::fs;
+use std::path::PathBuf;
 
 pub fn app_base_dir() -> PathBuf {
     env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
@@ -93,9 +93,10 @@ pub fn load_data(
     let mut clues_map: HashMap<char, Vec<Clue>> = HashMap::with_capacity(raw.clues.len());
 
     for (person_name, maybe_clue_list) in raw.clues {
-        let initial = extract_initial(&person_name).ok_or_else(|| LoadError::InvalidPersonName {
-            name: person_name.clone(),
-        })?;
+        let initial =
+            extract_initial(&person_name).ok_or_else(|| LoadError::InvalidPersonName {
+                name: person_name.clone(),
+            })?;
 
         if clues_map.contains_key(&initial) {
             return Err(LoadError::DuplicatePersonInitial {
@@ -107,11 +108,12 @@ pub fn load_data(
         let mut parsed_clues = Vec::new();
         if let Some(raw_clues) = maybe_clue_list {
             for raw_clue in raw_clues {
-                let clue = parse_single_clue(&raw_clue).map_err(|reason| LoadError::InvalidClue {
-                    person: person_name.clone(),
-                    raw_clue: raw_clue.clone(),
-                    reason,
-                })?;
+                let clue =
+                    parse_single_clue(&raw_clue).map_err(|reason| LoadError::InvalidClue {
+                        person: person_name.clone(),
+                        raw_clue: raw_clue.clone(),
+                        reason,
+                    })?;
                 parsed_clues.push(clue);
             }
         }
@@ -133,7 +135,9 @@ pub fn load_data(
         .count();
 
     if victim_count != 1 {
-        return Err(LoadError::InvalidVictimCount { count: victim_count });
+        return Err(LoadError::InvalidVictimCount {
+            count: victim_count,
+        });
     }
 
     // 3. Cross-validate clues against the actual `objects` and `rooms` tables
@@ -197,8 +201,6 @@ pub fn load_data(
             }
         }
     }
-
-
 
     Ok((expected_n.unwrap(), location_map, clues_map))
 }

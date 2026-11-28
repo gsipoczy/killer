@@ -1,6 +1,5 @@
-
-use crate::mods::globals::*;
 use crate::mods::general::*;
+use crate::mods::globals::*;
 
 /// Parses one human-readable clue line like `"north cecil 3"` or `"alone"`.
 pub fn parse_single_clue(line: &str) -> Result<Clue, String> {
@@ -39,7 +38,9 @@ pub fn parse_single_clue(line: &str) -> Result<Clue, String> {
             expect_len(2)?;
             let obj = get_arg1_char_object()?;
             if obj.is_ascii_uppercase() {
-                return Err(format!("cannot stand 'on' blocking object '{obj}' (must be lowercase)"));
+                return Err(format!(
+                    "cannot stand 'on' blocking object '{obj}' (must be lowercase)"
+                ));
             }
             Ok(Clue::On(obj))
         }
@@ -109,6 +110,43 @@ pub fn parse_single_clue(line: &str) -> Result<Clue, String> {
                 distance,
             })
         }
+        "room_has" => {
+            if !(2..=3).contains(&tokens.len()) {
+                return Err("expected 'room_has <object> [count]'".into());
+            }
+            let object = get_arg1_char_object()?; // Preserves case ('a' vs 'O')!
+            let count = match tokens.get(2) {
+                Some(cnt_str) => {
+                    let c = cnt_str
+                        .parse::<usize>()
+                        .map_err(|_| format!("invalid object count '{cnt_str}'"))?;
+                    Some(c)
+                }
+                None => None,
+            };
+            Ok(Clue::RoomHas { object, count })
+        }
+        "top" | "bottom" | "left" | "right" => {
+            if !(1..=2).contains(&tokens.len()) {
+                return Err("expected '<top|bottom|left|right> [room]'".into());
+            }
+            let dir = match keyword.as_str() {
+                "top" => Direction::North,
+                "bottom" => Direction::South,
+                "left" => Direction::West,
+                "right" => Direction::East,
+                _ => unreachable!(),
+            };
+            match tokens.get(1) {
+                None => Ok(Clue::BoardSide(dir)),
+                Some(room_arg) => {
+                    let room = extract_initial(room_arg)
+                        .ok_or_else(|| format!("invalid room name '{room_arg}'"))?;
+                    Ok(Clue::RoomSide { dir, room })
+                }
+            }
+        }
+
         other => Err(format!("unknown clue keyword '{other}'")),
     }
 }

@@ -1,8 +1,7 @@
-
-use thiserror::Error;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::fmt;
+use thiserror::Error;
 
 /// minumum and maximum size of the play table (n x n)
 pub const MAX_SIZE: usize = 25;
@@ -23,22 +22,31 @@ pub enum Direction {
 /// Enum for clue types
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Clue {
-    Victim,                                 // victim
-    On(char),                               // on <object>
-    Beside(char),                           // beside <object>
+    Victim,       // victim
+    On(char),     // on <object>
+    Beside(char), // beside <object>
     Direction {
         dir: Direction,
-        target: char,                       // <person>
-        distance: Option<usize>,            // optional <distance>
+        target: char,            // <person>
+        distance: Option<usize>, // optional <distance>
     },
-    InRoom(char),                           // in_room <room>
-    NotInRoom(char),                        // not_in_room <room>
-    SameRoom(char),                         // same_room <person>
-    Alone,                                  // alone
-    TouchingWall,                           // touching_wall
-    NotTouchingWall,                        // not_touching_wall
-    InCorner,                               // in_corner
-    NotInCorner,                            // not_in_corner
+    InRoom(char),    // in_room <room>
+    NotInRoom(char), // not_in_room <room>
+    SameRoom(char),  // same_room <person>
+    Alone,           // alone
+    TouchingWall,    // touching_wall
+    NotTouchingWall, // not_touching_wall
+    InCorner,        // in_corner
+    NotInCorner,     // not_in_corner
+    RoomHas {
+        object: char,         // preserves case ('a' = walkable, 'O' = blocking)
+        count: Option<usize>, // None = at least 1, Some(k) = exact count k
+    },
+    BoardSide(Direction), // top (North), bottom (South), left (West), right (East)
+    RoomSide {
+        dir: Direction, // top/bottom/left/right
+        room: char,     // lowercase room initial
+    },
 }
 
 /// Helper struct matching the top-level YAML structure
@@ -107,7 +115,9 @@ pub enum LoadError {
     #[error("Incorrect number of victims. Expected 1, actual {count}.")]
     InvalidVictimCount { count: usize },
 
-    #[error("Clue for '{person}' references '{clue}', but object '{found}' on the map is uppercase (blocking)")]
+    #[error(
+        "Clue for '{person}' references '{clue}', but object '{found}' on the map is uppercase (blocking)"
+    )]
     ObjectCaseMismatch {
         person: char,
         clue: Clue,
@@ -120,7 +130,6 @@ pub enum LoadError {
         clue: Clue,
         layer: &'static str,
     },
-
 }
 
 impl fmt::Display for Direction {
@@ -159,15 +168,21 @@ impl fmt::Display for Clue {
             Clue::NotTouchingWall => write!(f, "not touching wall"),
             Clue::InCorner => write!(f, "in corner"),
             Clue::NotInCorner => write!(f, "not in corner"),
+            Clue::RoomHas {
+                object,
+                count: Some(d),
+            } => write!(f, "room has {d} of '{object}'"),
+            Clue::RoomHas {
+                object,
+                count: None,
+            } => write!(f, "room has '{object}'"),
+            Clue::BoardSide(dir) => write!(f, "on {dir} side of board"),
+            Clue::RoomSide { dir, room } => write!(f, "on {dir} side of room '{room}'"),
         }
     }
 }
 
-pub fn print_tables(
-    n: usize,
-    tables: &HashMap<String, Table>,
-    clues: &HashMap<char, Vec<Clue>>,
-) {
+pub fn print_tables(n: usize, tables: &HashMap<String, Table>, clues: &HashMap<char, Vec<Clue>>) {
     // 1. Print location tables
     let mut table_keys: Vec<&String> = tables.keys().collect();
     table_keys.sort();
