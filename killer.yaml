@@ -29,7 +29,7 @@ location:
     ___W_W__
 clues:
   alfred:
-    - beside table
+    - beside Table
     - north cecil 3
     - in_room cellar
   blair:
@@ -39,13 +39,12 @@ clues:
   cecil: []   # Empty list (or omit the key/leave blank) when a person has no direct clues
   diana:
     - alone
-    - on table
     - not_in_corner
   emil:
     - east diana 4
     - in_room entry
   francy:
-    - beside mirror
+    - beside xmas_tree
   gedeon:
     - south blair
   zoe:

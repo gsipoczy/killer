@@ -136,6 +136,69 @@ pub fn load_data(
         return Err(LoadError::InvalidVictimCount { count: victim_count });
     }
 
+    // 3. Cross-validate clues against the actual `objects` and `rooms` tables
+    let n = expected_n.unwrap();
+
+    if let Some(objects_table) = location_map.get("objects") {
+        let mut present_objects = std::collections::HashSet::new();
+        for r in 0..n {
+            for c in 0..n {
+                let ch = objects_table[r][c];
+                if ch != '_' {
+                    present_objects.insert(ch);
+                }
+            }
+        }
+
+        for (&person, person_clues) in &clues_map {
+            for clue in person_clues {
+                match *clue {
+                    Clue::On(obj) => {
+                        let upper = obj.to_ascii_uppercase();
+                        if present_objects.contains(&upper) {
+                            return Err(LoadError::ObjectCaseMismatch {
+                                person,
+                                clue: clue.clone(),
+                                found: upper,
+                            });
+                        }
+                        if !present_objects.contains(&obj) {
+                            return Err(LoadError::MissingMapElement {
+                                person,
+                                clue: clue.clone(),
+                                layer: "objects",
+                            });
+                        }
+                    }
+                    Clue::Beside(obj) => {
+                        let opposite_case = if obj.is_ascii_lowercase() {
+                            obj.to_ascii_uppercase()
+                        } else {
+                            obj.to_ascii_lowercase()
+                        };
+
+                        if !present_objects.contains(&obj) {
+                            if present_objects.contains(&opposite_case) {
+                                return Err(LoadError::ObjectCaseMismatch {
+                                    person,
+                                    clue: clue.clone(),
+                                    found: opposite_case,
+                                });
+                            }
+                            return Err(LoadError::MissingMapElement {
+                                person,
+                                clue: clue.clone(),
+                                layer: "objects",
+                            });
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+
 
     Ok((expected_n.unwrap(), location_map, clues_map))
 }

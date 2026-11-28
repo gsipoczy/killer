@@ -106,6 +106,21 @@ pub enum LoadError {
 
     #[error("Incorrect number of victims. Expected 1, actual {count}.")]
     InvalidVictimCount { count: usize },
+
+    #[error("Clue for '{person}' references '{clue}', but object '{found}' on the map is uppercase (blocking)")]
+    ObjectCaseMismatch {
+        person: char,
+        clue: Clue,
+        found: char,
+    },
+
+    #[error("Clue for '{person}' references '{clue}', which does not exist on the '{layer}' map")]
+    MissingMapElement {
+        person: char,
+        clue: Clue,
+        layer: &'static str,
+    },
+
 }
 
 impl fmt::Display for Direction {
