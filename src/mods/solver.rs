@@ -429,52 +429,80 @@ impl Solver {
         self.people.iter().position(|&p| p == ch).unwrap()
     }
     /// Step-by-step interactive reveal: shows 1 person at a time, waiting for Enter.
-    pub fn reveal_solution(&self, solution: &[Placement]) {
-        // Copy `solution` into a mutable Vec and shuffle all suspects (leaving the victim last)
-        let mut order: Vec<Placement> = solution.to_vec();
-        if order.len() > 1 {
-            let suspect_count = order.len() - 1;
-            order[..suspect_count].shuffle(&mut rand::rng());
-        }
+        pub fn reveal_solution(&self, solution: &[Placement]) {
+        // Shuffle ALL people (including the victim) so ENTER picks anyone at random
+        let mut remaining: Vec<Placement> = solution.to_vec();
+        remaining.shuffle(&mut rand::rng());
 
-        let mut revealed: Vec<Placement> = Vec::with_capacity(order.len());
-        for (step, &placement) in order.iter().enumerate() {
-            revealed.push(placement);
-            println!(
-                "\n--- Step {}/{}: {} '{}' placed at (row {}, col {}) ---",
-                step + 1,
-                order.len(),
-                if placement.is_victim {
-                    "VICTIM"
-                } else {
-                    "Suspect"
-                },
-                placement.person.to_ascii_uppercase(),
-                placement.row + 1,
-                placement.col + 1
+        let total = solution.len();
+        let mut revealed: Vec<Placement> = Vec::with_capacity(total);
+
+        println!("\nSolution ready! ({total} people to reveal)");
+
+        while !remaining.is_empty() {
+            print!(
+                "\nPress [Enter] for a random person, or type a person's initial (e.g. 'a') + [Enter]: "
             );
-            self.print_board_with_placements(&revealed);
-            if step + 1 < order.len() {
-                print!("Press [Enter] to reveal the next person...");
-                io::stdout().flush().unwrap();
-                let mut input = String::new();
-                io::stdin().read_line(&mut input).unwrap();
+            io::stdout().flush().unwrap();
+
+            let mut input = String::new();
+            io::stdin().read_line(&mut input).unwrap();
+            let trimmed = input.trim();
+
+            let chosen_pos = if trimmed.is_empty() {
+                // User pressed Enter -> pick the next random person from the shuffled list
+                Some(0)
+            } else if trimmed.chars().count() == 1 {
+                let target_ch = trimmed.chars().next().unwrap().to_ascii_lowercase();
+
+                if revealed.iter().any(|p| p.person == target_ch) {
+                    println!("'{}' has already been revealed!", target_ch.to_ascii_uppercase());
+                    None
+                } else if let Some(idx) = remaining.iter().position(|p| p.person == target_ch) {
+                    Some(idx)
+                } else {
+                    println!("No player starting with '{}'.", target_ch.to_ascii_uppercase());
+                    None
+                }
             } else {
-                // Find the killer (the suspect in the same room as the victim)
-                let v_room = self.rooms[placement.row][placement.col];
-                let killer = order
-                    .iter()
-                    .find(|p| !p.is_victim && self.rooms[p.row][p.col] == v_room)
-                    .unwrap();
+                println!("Please press [Enter] or enter a single letter.");
+                None
+            };
+
+            if let Some(idx) = chosen_pos {
+                let placement = remaining.remove(idx);
+                revealed.push(placement);
+
                 println!(
-                    "\nCase closed! The killer is '{}' (in room '{}' with victim '{}').",
-                    killer.person.to_ascii_uppercase(),
-                    v_room,
-                    placement.person.to_ascii_uppercase()
+                    "\n--- Step {}/{}: {} '{}' placed at (row {}, col {}) ---",
+                    revealed.len(),
+                    total,
+                    if placement.is_victim { "VICTIM" } else { "Suspect" },
+                    placement.person.to_ascii_uppercase(),
+                    placement.row + 1,
+                    placement.col + 1
                 );
+
+                self.print_board_with_placements(&revealed);
             }
         }
+
+        // All players revealed -> announce the killer
+        let victim = revealed.iter().find(|p| p.is_victim).unwrap();
+        let v_room = self.rooms[victim.row][victim.col];
+        let killer = revealed
+            .iter()
+            .find(|p| !p.is_victim && self.rooms[p.row][p.col] == v_room)
+            .unwrap();
+
+        println!(
+            "\nCase closed! The killer is '{}' (in room '{}' with victim '{}').",
+            killer.person.to_ascii_uppercase(),
+            v_room,
+            victim.person.to_ascii_uppercase()
+        );
     }
+
 
     fn print_board_with_placements(&self, placed: &[Placement]) {
         for r in 0..self.n {
