@@ -8,7 +8,8 @@
 #   - CAPITAL, if 'not walkable', the player can only be BESIDE it (like a 'S'helf)
 # - player can have full names, or just an initial, small or capital, does not count.
 # 
-# - the game field is always SQUARE (n x n), 2 <= n <= 25 (but this can be easily changed in the code if you want)
+# - the game field is always SQUARE (n x n), 2 <= n <= 25 (but this can be easily changed in the code if you want).
+#   the 25 of upper limit has nothing to do with the game itself, just because we use the English alphabet to symbolize rooms, objects and persons, and there are 26 letters in the alphabet.
 #
 # Clues:
 #
@@ -24,14 +25,8 @@
 #     - touching_wall
 #     - south Wren
 #   
-# The full list of clue types:
+# The full list of clue types you can find in the code, see the definition of the Clue enum.
 #
-#   - victim                this player is killed. There must be always exactly 1 victim.
-#
-#   - on [object]           player is on top of this object. E.g. '- on c' supposed 'c' signs a chair
-#   - beside [object]       player is beside the object. E.g. '- beside S' if we have 'S'helf
-#   
-# 
 # Below is an example game (a real one from the Android game Enigmic)
 
 location:
